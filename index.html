@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SeguridadPaciente·AI — Detección de errores y análisis causa-raíz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#F4F2EA; --panel:#FFFFFF; --ink:#14312F; --muted:#5E6B68;
+  --line:#E2DED0; --petrol:#0F4C47; --petrol-deep:#0A3532; --petrol-soft:#E4EEEC;
+  --amber:#C99000; --amber-soft:#FFF3D6; --green:#12796A; --green-soft:#DFF1ED;
+  --red:#D9573F; --red-deep:#B23B26; --red-soft:#FBE7E2;
+  --radius:14px; --shadow:0 1px 2px rgba(20,49,47,.05),0 8px 24px rgba(20,49,47,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 'Noto Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-.01em}
+code,.mono{font-family:'Noto Sans Mono',monospace}
+header{position:sticky;top:0;z-index:50;background:rgba(244,242,234,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:10px}
+.logo{font-family:'Space Grotesk';font-weight:700;font-size:19px;color:var(--petrol-deep)}
+.logo b{color:var(--amber)}
+.tag{font-family:'Noto Sans Mono';font-size:11.5px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+.fasepill{margin-left:auto;display:none;font-family:'Noto Sans Mono';font-size:12px;background:var(--petrol);color:#fff;border-radius:99px;padding:5px 14px}
+main{max-width:1180px;margin:22px auto;padding:0 20px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+@media(max-width:940px){main{grid-template-columns:1fr}.col-side{order:2}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden}
+.panel-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.panel-h h3{margin:0;font-size:16px}
+.eyebrow{font-family:'Noto Sans Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--petrol);background:var(--petrol-soft);border-radius:6px;padding:3px 8px}
+.panel-b{padding:18px}
+.field{margin-bottom:14px}
+.lab{display:block;font-size:12.5px;font-weight:600;color:var(--ink);margin-bottom:6px}
+.inp{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;color:var(--ink);background:#FCFBF7;outline:none}
+.inp:focus{border-color:var(--petrol);box-shadow:0 0 0 3px rgba(15,76,71,.12)}
+textarea.inp{min-height:64px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media(max-width:640px){.row2,.row3{grid-template-columns:1fr}}
+.hint{font-size:12px;color:var(--muted);margin-top:5px}
+.btn{border:none;border-radius:10px;padding:10px 16px;font:600 14px 'Noto Sans';cursor:pointer;transition:filter .15s,transform .05s}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--petrol);color:#fff}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-amber{background:var(--amber);color:#fff}
+.btn-ghost{background:var(--petrol-soft);color:var(--petrol)}
+.btn-line{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn-block{width:100%}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.banner{display:none;border-radius:10px;padding:10px 14px;font-size:13.5px;margin-bottom:14px}
+.banner.err{display:block;background:var(--red-soft);color:var(--red-deep)}
+.adv{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.adv summary{cursor:pointer;font-size:13px;color:var(--muted);font-weight:600}
+.notice{background:var(--amber-soft);border:1px solid #EFD9A0;border-radius:10px;padding:10px 14px;font-size:12.5px;color:#6E5200;margin-bottom:14px}
+.prog{font-family:'Noto Sans Mono';font-size:12.5px;color:var(--petrol);background:var(--petrol-soft);border-radius:8px;padding:8px 12px}
+.foot{max-width:1180px;margin:10px auto 40px;padding:0 20px;font-size:12px;color:var(--muted)}
+.hidden{display:none!important}
+/* ═══ expediente ═══ */
+.doctabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.doctabs button{border:1px solid var(--line);border-radius:10px;background:var(--panel);font:600 12.5px 'Noto Sans';color:var(--muted);padding:7px 12px;cursor:pointer}
+.doctabs button.on{background:var(--petrol);color:#fff;border-color:var(--petrol)}
+.doc{background:#FAF8F1;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px;position:relative}
+.doc .dhead{font-family:'Noto Sans Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:8px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.doc pre{margin:0;font-family:'Noto Sans Mono';font-size:12.8px;line-height:1.65;white-space:pre-wrap;word-break:break-word;color:#2B3E3B}
+/* detección */
+.hallazgo{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}
+.hallazgo textarea{flex:1;min-height:44px}
+.hallazgo .rm{border:none;background:var(--red-soft);color:var(--red-deep);border-radius:8px;width:34px;height:34px;font-weight:700;cursor:pointer;flex:none;margin-top:4px}
+/* matriz de detección */
+.matriz{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:640px){.matriz{grid-template-columns:1fr}}
+.mbox{border-radius:12px;padding:12px;text-align:center}
+.mbox .mn{font-family:'Space Grotesk';font-weight:700;font-size:28px}
+.mbox .mt{font-size:11.5px}
+.mbox.ok{background:var(--green-soft);color:var(--green)}
+.mbox.miss{background:var(--red-soft);color:var(--red-deep)}
+.mbox.fa{background:var(--amber-soft);color:#6E5200}
+.errline{border:1px solid var(--line);border-left-width:5px;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:13.5px}
+.errline.ok{border-left-color:var(--green)}
+.errline.miss{border-left-color:var(--red-deep)}
+.errline.fa{border-left-color:var(--amber)}
+.errline .et{font-weight:700}
+.errline .badge{float:right;font-family:'Noto Sans Mono';font-size:10.5px;border-radius:6px;padding:2px 8px}
+.errline.ok .badge{background:var(--green-soft);color:var(--green)}
+.errline.miss .badge{background:var(--red-soft);color:var(--red-deep)}
+.errline.fa .badge{background:var(--amber-soft);color:#6E5200}
+.grav{font-family:'Noto Sans Mono';font-size:10.5px;color:var(--muted)}
+/* ACR */
+.acrgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.acrgrid{grid-template-columns:1fr}}
+.evento{background:var(--red-soft);border:1px solid #F0C4B8;color:var(--red-deep);border-radius:10px;padding:12px 14px;font-size:13.5px;margin-bottom:16px}
+/* evaluación */
+.score{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+.score .n{font-family:'Space Grotesk';font-weight:700;font-size:46px;color:var(--petrol-deep)}
+.score .d{font-size:13px;color:var(--muted)}
+.fb{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13.5px}
+.fb h4{margin:0 0 6px;font-size:13px;display:flex;justify-content:space-between;gap:10px}
+.fb .pt{font-family:'Noto Sans Mono';color:var(--petrol)}
+.side-list{list-style:none;margin:0;padding:0}
+.side-list li{padding:9px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.side-list li:last-child{border-bottom:none}
+.side-list .dt{font-family:'Noto Sans Mono';font-size:10.5px;color:var(--muted);display:block}
+.linklike{background:none;border:none;color:var(--petrol);font:600 13.5px 'Noto Sans';cursor:pointer;padding:0;text-align:left}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="brand">
+      <span class="logo">SeguridadPaciente·<b>AI</b></span>
+      <span class="tag">errores latentes · causa-raíz</span>
+    </div>
+    <span class="fasepill" id="fasePill"></span>
+  </div>
+</header>
+
+<main>
+  <div class="col-main">
+
+    <!-- ═══ Nuevo caso ═══ -->
+    <section class="panel" id="newPanel">
+      <div class="panel-h"><span class="eyebrow">Nuevo</span><h3>Crea un caso de seguridad del paciente</h3></div>
+      <div class="panel-b">
+        <div class="notice">Herramienta <b>formativa</b>. El expediente, los profesionales y los errores son ficticios y generados por IA con fines docentes. No es una herramienta de notificación ni de gestión real de incidentes.</div>
+        <div id="banner" class="banner"></div>
+        <div class="row3">
+          <div class="field">
+            <label class="lab">Titulación</label>
+            <select class="inp" id="titu">
+              <option>Medicina</option><option>Enfermería</option><option>Farmacia</option>
+              <option>Fisioterapia</option><option>Terapia Ocupacional</option><option>Podología</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="lab">Tipo de incidente</label>
+            <input class="inp" id="tipo" list="tipoList" placeholder="Ej.: error de medicación">
+            <datalist id="tipoList">
+              <option value="Error de medicación"></option>
+              <option value="Identificación errónea de paciente"></option>
+              <option value="Alergia no comprobada"></option>
+              <option value="Fallo de comunicación en el traspaso"></option>
+              <option value="Caída hospitalaria"></option>
+              <option value="Infección asociada a la asistencia"></option>
+              <option value="Úlcera por presión evitable"></option>
+              <option value="Cirugía: checklist incompleto"></option>
+            </datalist>
+            <div class="hint">Escribe libremente, elige una sugerencia o déjalo en blanco (sorpresa).</div>
+          </div>
+          <div class="field">
+            <label class="lab">Dificultad</label>
+            <select class="inp" id="dif">
+              <option value="1">Básica (3-4 errores evidentes)</option>
+              <option value="2" selected>Media (4-6 errores, algunos sutiles)</option>
+              <option value="3">Alta (5-7 errores sutiles + señuelos)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="lab">Indicaciones opcionales</label>
+          <input class="inp" id="extra" placeholder="Ej.: paciente polimedicado en planta; contexto de residencia sociosanitaria…">
+        </div>
+        <button class="btn btn-primary btn-block" id="createBtn">Crear expediente</button>
+        <div id="createProg" class="prog" style="margin-top:12px;display:none"></div>
+
+        <details class="adv">
+          <summary>Ajustes avanzados (API)</summary>
+          <div class="row2" style="margin-top:12px">
+            <div class="field">
+              <label class="lab">OpenAI API Key</label>
+              <input class="inp" id="apiKey" type="password" placeholder="sk-…" autocomplete="off">
+              <div class="hint">Se guarda solo en tu navegador. Compartida entre las apps del portfolio.</div>
+            </div>
+            <div class="field">
+              <label class="lab">Modelo</label>
+              <select class="inp" id="model">
+                <option value="gpt-4o-mini" selected>gpt-4o-mini</option>
+                <option value="gpt-4o">gpt-4o</option>
+                <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+              </select>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ═══ Fase 1 · expediente + detección ═══ -->
+    <section class="panel hidden" id="casePanel">
+      <div class="panel-h"><span class="eyebrow">Fase 1</span><h3 id="caseTitle">Expediente</h3></div>
+      <div class="panel-b">
+        <p style="font-size:13.5px;margin:0 0 12px" id="caseIntro"></p>
+        <div class="doctabs" id="docTabs"></div>
+        <div id="docView"></div>
+
+        <h4 style="margin:18px 0 6px">Errores detectados</h4>
+        <p class="hint" style="margin:0 0 10px">Añade cada error o práctica insegura que encuentres: qué es, dónde está y por qué es un riesgo. Solo tienes <b>un envío</b>: revisa bien antes de cerrar la fase.</p>
+        <div id="hallazgos"></div>
+        <div class="toolbar" style="margin-top:6px">
+          <button class="btn btn-ghost" id="addHall">+ Añadir error detectado</button>
+          <button class="btn btn-primary" id="sendDet">Cerrar detección y ver resultado</button>
+        </div>
+        <div id="detProg" class="prog" style="margin-top:12px;display:none"></div>
+      </div>
+    </section>
+
+    <!-- ═══ Resultado de detección ═══ -->
+    <section class="panel hidden" id="detPanel">
+      <div class="panel-h"><span class="eyebrow">Detección</span><h3>Resultado de la detección</h3></div>
+      <div class="panel-b">
+        <div class="matriz" id="matriz"></div>
+        <p class="kv" style="font-size:13.5px" id="detNotaTxt"></p>
+        <div id="detList"></div>
+        <div class="toolbar">
+          <button class="btn btn-primary" id="toAcr">Continuar al análisis causa-raíz</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ Fase 2 · ACR ═══ -->
+    <section class="panel hidden" id="acrPanel">
+      <div class="panel-h"><span class="eyebrow">Fase 2</span><h3>Análisis causa-raíz (Protocolo de Londres)</h3></div>
+      <div class="panel-b">
+        <div class="evento" id="eventoBox"></div>
+        <p style="font-size:13.5px;margin:0 0 14px">Analiza los <b>factores contribuyentes</b> del evento. No busques culpables: busca condiciones del sistema. Rellena las categorías que apliquen (puedes dejar vacías las que no).</p>
+        <div class="acrgrid" id="acrGrid"></div>
+        <h4 style="margin:18px 0 6px">Barreras de mejora (modelo de Reason)</h4>
+        <p class="hint" style="margin:0 0 10px">Propón 2-4 barreras concretas que habrían evitado el evento o mitigado su daño (físicas, tecnológicas, organizativas o de procedimiento).</p>
+        <textarea class="inp" id="barreras" placeholder="Ej.: doble verificación independiente de medicación de alto riesgo; pulsera con código de barras y lectura obligatoria antes de administrar…"></textarea>
+        <div class="toolbar">
+          <button class="btn btn-primary" id="evalBtn">Enviar y evaluar</button>
+        </div>
+        <div id="evalProg" class="prog" style="margin-top:12px;display:none"></div>
+      </div>
+    </section>
+
+    <!-- ═══ Evaluación ═══ -->
+    <section class="panel hidden" id="fbPanel">
+      <div class="panel-h"><span class="eyebrow">Evaluación</span><h3>Informe del caso</h3></div>
+      <div class="panel-b">
+        <div class="score"><span class="n" id="fbNota">—</span><span class="d">/ 10<br><span id="fbResumen"></span></span></div>
+        <div id="fbCards"></div>
+        <div id="fbPlan" class="fb"></div>
+        <div class="toolbar">
+          <button class="btn btn-ghost" id="dlWord">⬇ Informe (Word)</button>
+          <button class="btn btn-line" id="dlPdf">⬇ Informe (PDF)</button>
+          <button class="btn btn-primary" id="againBtn">Nuevo caso</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-side">
+    <div class="panel">
+      <div class="panel-h"><span class="eyebrow">Guía</span><h3>Cómo funciona</h3></div>
+      <div class="panel-b" style="font-size:13.5px;color:var(--muted)">
+        <p style="margin:0 0 10px">La IA genera un <b style="color:var(--ink)">expediente clínico con errores latentes incrustados</b> (y algún señuelo que parece error pero no lo es). Tu primera tarea: encontrarlos.</p>
+        <p style="margin:0 0 10px">Tu detección se compara contra la lista cerrada del caso y la <b style="color:var(--ink)">sensibilidad, precisión y nota se calculan en tu navegador</b>, de forma determinista. Las falsas alarmas restan.</p>
+        <p style="margin:0">Después analizas el evento adverso con el <b style="color:var(--ink)">Protocolo de Londres</b> y propones barreras. Nota final: 50 % detección + 50 % análisis. Exporta el informe en Word o PDF.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><span class="eyebrow">Historial</span><h3>Mis casos</h3></div>
+      <div class="panel-b">
+        <ul class="side-list" id="sesList"><li style="color:var(--muted)">Aún no hay casos.</li></ul>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="foot">SeguridadPaciente·AI — seguridad del paciente del portfolio · <code>vanilla HTML/JS · OpenAI · docx.js · jsPDF · IndexedDB</code></div>
+
+<script>
+/* ═══════════════════════════════ KERNEL ═══════════════════════════════ */
+const $=s=>document.querySelector(s);
+const $$=s=>document.querySelectorAll(s);
+const el=(t,c)=>{const e=document.createElement(t);if(c)e.className=c;return e;};
+const APP={id:'seguridadpaciente',version:1};
+const K_KEY='ia_openai_key';
+const K_CFG='sp_cfg_v1';
+
+const banner=(msg)=>{const b=$('#banner');b.className='banner err';b.textContent=msg;b.style.display='block';window.scrollTo({top:0,behavior:'smooth'});};
+const clearBanner=()=>{$('#banner').style.display='none';};
+
+function getKey(){return ($('#apiKey').value||'').trim()||localStorage.getItem(K_KEY)||'';}
+function saveCfg(){
+  const key=($('#apiKey').value||'').trim();
+  if(key)localStorage.setItem(K_KEY,key);
+  localStorage.setItem(K_CFG,JSON.stringify({model:$('#model').value}));
+}
+(function loadCfg(){
+  const k=localStorage.getItem(K_KEY);if(k)$('#apiKey').value=k;
+  try{const c=JSON.parse(localStorage.getItem(K_CFG)||'{}');if(c.model)$('#model').value=c.model;}catch(e){}
+})();
+
+async function openai(messages,{json=true,temp=0.7,model=null,max=2000}={}){
+  const key=getKey();
+  if(!key)throw new Error('Falta la API Key. Ábrela en «Ajustes avanzados» y pégala (empieza por sk-…).');
+  saveCfg();
+  const body={model:model||$('#model').value,temperature:temp,max_tokens:max,messages};
+  if(json)body.response_format={type:'json_object'};
+  const r=await fetch('https://api.openai.com/v1/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+    body:JSON.stringify(body)
+  });
+  if(r.status===401)throw new Error('API Key no válida (401). Revísala en «Ajustes avanzados».');
+  if(!r.ok){const t=await r.text();throw new Error('Error de la API ('+r.status+'): '+t.slice(0,180));}
+  const d=await r.json();
+  const txt=(d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content)||'';
+  if(!json)return txt;
+  try{return JSON.parse(txt.replace(/```json|```/g,'').trim());}
+  catch(e){throw new Error('La IA no devolvió JSON válido. Vuelve a intentarlo.');}
+}
+function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
+function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
+function r1(x){return Math.round(x*10)/10;}
+
+/* ═══════════════════════════════ IndexedDB ═══════════════════════════════ */
+let db=null;
+(function initDB(){
+  const req=indexedDB.open('sp_ai_db',1);
+  req.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains('casos'))d.createObjectStore('casos',{keyPath:'id'});};
+  req.onsuccess=e=>{db=e.target.result;renderList();};
+})();
+function dbPut(p){if(!db)return;db.transaction('casos','readwrite').objectStore('casos').put(p);}
+function dbDel(id){if(!db)return;db.transaction('casos','readwrite').objectStore('casos').delete(id);renderList();}
+function dbAll(cb){if(!db)return cb([]);const out=[];const c=db.transaction('casos').objectStore('casos').openCursor();
+  c.onsuccess=e=>{const cur=e.target.result;if(cur){out.push(cur.value);cur.continue();}else cb(out.sort((a,b)=>b.ts-a.ts));};}
+
+function renderList(){
+  dbAll(list=>{
+    const ul=$('#sesList');ul.innerHTML='';
+    if(!list.length){const li=el('li');li.style.color='var(--muted)';li.textContent='Aún no hay casos.';ul.appendChild(li);return;}
+    list.forEach(p=>{
+      const li=el('li');
+      const btn=el('button','linklike');
+      btn.textContent=(p.caso.escenario||'Caso')+' · '+(p.caso.unidad||'');
+      btn.onclick=()=>{if(p.eval){C=p;det=p.det;showReport(p.eval,true);}};
+      const dt=el('span','dt');
+      dt.textContent=(p.eval?('Nota '+p.eval.nota_global+'/10'):'sin evaluar')+' · '+new Date(p.ts).toLocaleDateString('es-ES');
+      const del=el('button','linklike');del.textContent='✕';del.title='Eliminar';del.style.color='var(--red-deep)';del.style.float='right';
+      del.onclick=ev=>{ev.stopPropagation();if(confirm('¿Eliminar este caso?'))dbDel(p.id);};
+      li.appendChild(del);li.appendChild(btn);li.appendChild(dt);ul.appendChild(li);
+    });
+  });
+}
+
+/* ═══════════════════════════════ Estado ═══════════════════════════════ */
+let C=null;    // {id, ts, titulacion, caso, det, acr, eval}
+let det=null;  // resultado de detección {aciertos:[{error_id,alumno_texto}], omitidos:[ids], falsos:[textos], senuelos:[...], sens, prec, nota}
+const ACR_CATS=[
+  ['paciente','Factores del paciente','Estado clínico, comunicación, barreras idiomáticas, personalidad…'],
+  ['tarea','Factores de la tarea y tecnología','Protocolos ausentes o confusos, diseño de la tarea, sistemas informáticos…'],
+  ['individuo','Factores del individuo','Conocimiento, fatiga, carga cognitiva, salud del profesional…'],
+  ['equipo','Factores del equipo','Comunicación, supervisión, estructura del equipo, liderazgo…'],
+  ['entorno','Factores del entorno de trabajo','Carga asistencial, interrupciones, recursos, ratios, turnos…'],
+  ['organizacion','Factores organizativos','Cultura de seguridad, políticas, formación, presión de gestión…']
+];
+
+/* ═══════════════════════════════ Agente 1 · generador de expediente ═══════════════════════════════ */
+const GEN_SYS=`Eres diseñador de casos de SEGURIDAD DEL PACIENTE para simulación docente en universidades españolas de ciencias de la salud. Generas un expediente clínico realista de 3-5 documentos en cuyo texto van INCRUSTADOS errores latentes y prácticas inseguras que el alumno debe detectar, más 1-2 señuelos (elementos que parecen sospechosos pero son correctos). El caso culmina en un evento adverso. Devuelves SOLO JSON válido:
+{
+ "escenario":"string (título breve, p.ej. 'Error de medicación en planta de Medicina Interna')",
+ "unidad":"string (servicio/ámbito)",
+ "resumen":"string (2-3 frases de contexto que se muestran al alumno ANTES de leer los documentos; no desvela los errores)",
+ "documentos":[{"id":"d1","titulo":"string (p.ej. 'Hoja de prescripción')","fecha":"string","contenido":"string multilinea con formato de registro clínico real: campos, horas, firmas, abreviaturas habituales. AQUÍ van incrustados los errores, escritos con naturalidad, sin señalarlos."}],
+ "errores":[{"id":"e1","titulo":"string corto","descripcion":"string (qué es exactamente y dónde está)","documento_id":"d1","tipo":"medicación|identificación|comunicación|registro|asepsia|valoración|otro","gravedad":1|2|3,"explicacion":"por qué es un riesgo y qué práctica segura lo evita"}],
+ "senuelos":[{"titulo":"string","aclaracion":"por qué en realidad es correcto"}],
+ "evento_adverso":"string (qué le acabó ocurriendo al paciente como consecuencia de la cadena de errores; se muestra en la fase 2)",
+ "acr_referencia":{"paciente":"...","tarea":"...","individuo":"...","equipo":"...","entorno":"...","organizacion":"..."},
+ "barreras_referencia":["3-5 barreras concretas que habrían evitado o mitigado el evento"]
+}
+REGLAS:
+- Los errores deben estar REALMENTE presentes y localizables en el texto de los documentos (dosis escrita, alergia registrada en un documento e ignorada en otro, nombres parecidos, horas incoherentes, abreviatura peligrosa…). Nada de errores que solo existan en tu lista.
+- gravedad: 1=práctica insegura menor, 2=error relevante, 3=error crítico causal del evento. Al menos un error de gravedad 3.
+- La cadena de errores debe explicar de forma verosímil el evento_adverso (modelo del queso suizo).
+- El "acr_referencia" y las "barreras_referencia" NUNCA se muestran al alumno: son el patrón oro para evaluar su análisis.
+- Todo en español, contexto sanitario español (SNS), adaptado a la titulación indicada.`;
+
+async function createCase(){
+  clearBanner();
+  const titu=$('#titu').value, tipo=$('#tipo').value.trim(), dif=$('#dif').value, extra=$('#extra').value.trim();
+  const prog=$('#createProg');prog.style.display='block';prog.textContent='Generando expediente con errores incrustados…';
+  $('#createBtn').disabled=true;
+  try{
+    const difTxt={1:'básica: 3-4 errores bastante evidentes, 1 señuelo',2:'media: 4-6 errores, algunos sutiles, 1-2 señuelos',3:'alta: 5-7 errores sutiles repartidos entre documentos, 2 señuelos'}[dif];
+    const u=`Titulación: ${titu}. Tipo de incidente: ${tipo||'(elige tú uno frecuente y docente para esta titulación)'}. Dificultad ${difTxt}. ${extra?'Indicaciones: '+extra:''}`;
+    const j=await openai([{role:'system',content:GEN_SYS},{role:'user',content:u}],{temp:0.85,max:3200});
+    if(!j.documentos||!j.documentos.length||!j.errores||!j.errores.length)throw new Error('El caso generado está incompleto. Vuelve a intentarlo.');
+    C={id:'sp_'+Date.now(),ts:Date.now(),titulacion:titu,caso:j,det:null,acr:null,eval:null};
+    openCase();
+  }catch(e){banner(e.message);}
+  finally{prog.style.display='none';$('#createBtn').disabled=false;}
+}
+
+/* ═══════════════════════════════ Fase 1 · expediente + detección ═══════════════════════════════ */
+function openCase(){
+  const c=C.caso;
+  $('#newPanel').classList.add('hidden');
+  $('#casePanel').classList.remove('hidden');
+  $('#fasePill').style.display='inline-block';$('#fasePill').textContent='Fase 1 · Detección';
+  $('#caseTitle').textContent=c.escenario;
+  $('#caseIntro').innerHTML='<b>'+esc(c.unidad)+'.</b> '+esc(c.resumen);
+  // tabs de documentos
+  const tabs=$('#docTabs');tabs.innerHTML='';
+  c.documentos.forEach((d,i)=>{
+    const b=el('button');if(i===0)b.classList.add('on');b.textContent=d.titulo;
+    b.onclick=()=>{$$('#docTabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');showDoc(i);};
+    tabs.appendChild(b);
+  });
+  showDoc(0);
+  // primera fila de hallazgos
+  $('#hallazgos').innerHTML='';addHallazgo();
+}
+function showDoc(i){
+  const d=C.caso.documentos[i];
+  $('#docView').innerHTML='<div class="doc"><div class="dhead"><span>'+esc(d.titulo)+'</span><span>'+esc(d.fecha||'')+'</span></div><pre>'+esc(d.contenido)+'</pre></div>';
+}
+function addHallazgo(){
+  const box=$('#hallazgos');
+  const row=el('div','hallazgo');
+  const ta=el('textarea','inp');ta.placeholder='Qué error ves, en qué documento y por qué es un riesgo…';
+  const rm=el('button','rm');rm.textContent='✕';rm.title='Quitar';
+  rm.onclick=()=>row.remove();
+  row.appendChild(ta);row.appendChild(rm);box.appendChild(row);ta.focus();
+}
+$('#addHall').onclick=addHallazgo;
+
+/* ═══ Agente 2 · router de detección (solo mapea, no puntúa) ═══ */
+const MAP_SYS=`Eres el corrector de una actividad de detección de errores de seguridad del paciente. Recibes: (1) la lista CERRADA de errores reales del caso, (2) la lista de señuelos (elementos correctos que parecen error), (3) los hallazgos escritos por el alumno. Tu única tarea es el EMPAREJAMIENTO: decidir, para cada hallazgo del alumno, si corresponde a un error real (¿a cuál?), a un señuelo, o a nada. NO puntúas, NO opinas. Un error real solo puede emparejarse con UN hallazgo (el que mejor lo describa). El emparejamiento exige que el alumno haya identificado el problema de fondo, aunque con otras palabras. Devuelves SOLO JSON:
+{"emparejamientos":[{"hallazgo":índice,"error_id":"e1"}],"senuelos":[{"hallazgo":índice,"senuelo":índice}],"sin_correspondencia":[índices de hallazgos que no corresponden a nada]}`;
+
+async function sendDeteccion(){
+  const textos=[...$$('#hallazgos textarea')].map(t=>t.value.trim()).filter(Boolean);
+  if(!textos.length){alert('Añade al menos un error detectado antes de cerrar la fase.');return;}
+  if(!confirm('Vas a cerrar la detección con '+textos.length+' hallazgo(s). Solo hay un envío. ¿Continuar?'))return;
+  const prog=$('#detProg');prog.style.display='block';prog.textContent='Comparando tu detección con los errores del caso…';
+  $('#sendDet').disabled=true;
+  const c=C.caso;
+  try{
+    const ctx={
+      errores:c.errores.map(e=>({id:e.id,titulo:e.titulo,descripcion:e.descripcion})),
+      senuelos:(c.senuelos||[]).map((s,i)=>({i,titulo:s.titulo})),
+      hallazgos_alumno:textos.map((t,i)=>({i,texto:t}))
+    };
+    const j=await openai([{role:'system',content:MAP_SYS},{role:'user',content:JSON.stringify(ctx)}],{temp:0.1,max:800});
+    det=scoreDeteccion(textos,j);
+    C.det=det;
+    showDeteccion();
+  }catch(e){banner(e.message);}
+  finally{prog.style.display='none';$('#sendDet').disabled=false;}
+}
+$('#sendDet').onclick=sendDeteccion;
+
+/* ═══ Puntuación DETERMINISTA de la detección (client-side) ═══
+   nota = 10 · (gravedad detectada / gravedad total) − 0.5 por falsa alarma (máx −2), acotada [0,10] */
+function scoreDeteccion(textos,map){
+  const c=C.caso;
+  const matched={};
+  (map.emparejamientos||[]).forEach(m=>{ if(!matched[m.error_id]&&textos[m.hallazgo]!=null) matched[m.error_id]=textos[m.hallazgo]; });
+  const aciertos=c.errores.filter(e=>matched[e.id]).map(e=>({error:e,texto:matched[e.id]}));
+  const omitidos=c.errores.filter(e=>!matched[e.id]);
+  const usados=new Set((map.emparejamientos||[]).map(m=>m.hallazgo).concat((map.senuelos||[]).map(s=>s.hallazgo)));
+  const falsos=textos.filter((t,i)=>!usados.has(i));
+  const senuelosCaidos=(map.senuelos||[]).map(s=>({texto:textos[s.hallazgo],senuelo:(c.senuelos||[])[s.senuelo]})).filter(x=>x.senuelo);
+  const gravTotal=c.errores.reduce((a,e)=>a+(e.gravedad||1),0)||1;
+  const gravDet=aciertos.reduce((a,x)=>a+(x.error.gravedad||1),0);
+  const nFA=falsos.length+senuelosCaidos.length;
+  const nota=r1(clamp(10*gravDet/gravTotal - Math.min(2,0.5*nFA),0,10));
+  const sens=Math.round(100*aciertos.length/c.errores.length);
+  const prec=textos.length?Math.round(100*aciertos.length/textos.length):0;
+  return {aciertos,omitidos,falsos,senuelosCaidos,sens,prec,nota,gravDet,gravTotal};
+}
+function showDeteccion(){
+  $('#casePanel').classList.add('hidden');
+  $('#detPanel').classList.remove('hidden');
+  $('#fasePill').textContent='Detección · resultado';
+  const m=$('#matriz');
+  m.innerHTML=
+    '<div class="mbox ok"><div class="mn">'+det.aciertos.length+'</div><div class="mt">detectados (sensibilidad '+det.sens+' %)</div></div>'+
+    '<div class="mbox miss"><div class="mn">'+det.omitidos.length+'</div><div class="mt">no detectados</div></div>'+
+    '<div class="mbox fa"><div class="mn">'+(det.falsos.length+det.senuelosCaidos.length)+'</div><div class="mt">falsas alarmas (precisión '+det.prec+' %)</div></div>';
+  $('#detNotaTxt').innerHTML='Nota de detección (determinista): <b>'+det.nota+'/10</b> — ponderada por gravedad ('+det.gravDet+'/'+det.gravTotal+' puntos de gravedad detectados), con penalización por falsas alarmas.';
+  const list=$('#detList');list.innerHTML='';
+  det.aciertos.forEach(x=>{
+    const d=el('div','errline ok');
+    d.innerHTML='<span class="badge">DETECTADO</span><span class="et">'+esc(x.error.titulo)+'</span> <span class="grav">· gravedad '+x.error.gravedad+'</span><br>'+esc(x.error.explicacion);
+    list.appendChild(d);
+  });
+  det.omitidos.forEach(e=>{
+    const d=el('div','errline miss');
+    d.innerHTML='<span class="badge">NO VISTO</span><span class="et">'+esc(e.titulo)+'</span> <span class="grav">· gravedad '+e.gravedad+'</span><br><b>Dónde:</b> '+esc(e.descripcion)+'<br>'+esc(e.explicacion);
+    list.appendChild(d);
+  });
+  det.senuelosCaidos.forEach(x=>{
+    const d=el('div','errline fa');
+    d.innerHTML='<span class="badge">SEÑUELO</span><span class="et">'+esc(x.senuelo.titulo)+'</span><br>'+esc(x.senuelo.aclaracion);
+    list.appendChild(d);
+  });
+  det.falsos.forEach(t=>{
+    const d=el('div','errline fa');
+    d.innerHTML='<span class="badge">FALSA ALARMA</span>«'+esc(t)+'» no corresponde a ningún error del caso.';
+    list.appendChild(d);
+  });
+}
+$('#toAcr').onclick=()=>{
+  $('#detPanel').classList.add('hidden');
+  $('#acrPanel').classList.remove('hidden');
+  $('#fasePill').textContent='Fase 2 · Causa-raíz';
+  $('#eventoBox').innerHTML='<b>Evento adverso:</b> '+esc(C.caso.evento_adverso);
+  const g=$('#acrGrid');g.innerHTML='';
+  ACR_CATS.forEach(([k,lab,hint])=>{
+    const f=el('div','field');
+    f.innerHTML='<label class="lab">'+lab+'</label>';
+    const ta=el('textarea','inp');ta.id='acr_'+k;ta.placeholder=hint;
+    f.appendChild(ta);g.appendChild(f);
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+
+/* ═══════════════════════════════ Agente 3 · evaluador de ACR y barreras ═══════════════════════════════ */
+const EVAL_SYS=`Eres un experto en seguridad del paciente y análisis causa-raíz (Protocolo de Londres, modelo de Reason) que evalúa el trabajo de un estudiante español de ciencias de la salud. Comparas su análisis con el análisis de referencia del caso (que conoces) con tono formativo. La nota de detección YA está calculada de forma determinista: NO la modifiques ni la comentes numéricamente, solo puedes referirte a qué errores omitió si es relevante para el ACR. Devuelves SOLO JSON:
+{
+ "acr":{"puntos":number (0-10),"texto":"valoración del análisis causa-raíz: qué factores identificó bien, cuáles confundió (¿culpabiliza a individuos en vez de analizar el sistema?), cuáles omitió"},
+ "barreras":{"puntos":number (0-10),"texto":"valoración de las barreras propuestas: ¿son concretas, viables y de alto impacto? ¿mezcla barreras débiles (formación, avisos) donde caben fuertes (forzado de función, tecnología)? compáralas con las de referencia"},
+ "resumen":"string (1-2 frases sobre el conjunto del ejercicio)",
+ "plan_mejora":"string (2-4 recomendaciones concretas)"
+}`;
+
+async function runEval(){
+  const prog=$('#evalProg');prog.style.display='block';prog.textContent='Evaluando tu análisis…';
+  $('#evalBtn').disabled=true;
+  const acr={};ACR_CATS.forEach(([k])=>{acr[k]=($('#acr_'+k).value||'').trim();});
+  const barreras=$('#barreras').value.trim();
+  C.acr={acr,barreras};
+  const c=C.caso;
+  const ctx={
+    evento:c.evento_adverso,
+    errores_del_caso:c.errores.map(e=>({titulo:e.titulo,gravedad:e.gravedad})),
+    errores_omitidos_por_alumno:det.omitidos.map(e=>e.titulo),
+    acr_referencia:c.acr_referencia,
+    barreras_referencia:c.barreras_referencia,
+    respuesta_alumno:{acr,barreras}
+  };
+  try{
+    const j=await openai([{role:'system',content:EVAL_SYS},{role:'user',content:JSON.stringify(ctx)}],{temp:0.3,max:1600});
+    // Nota global determinista: 50% detección + 25% ACR + 25% barreras
+    const nota_global=r1(clamp(0.5*det.nota + 0.25*(j.acr&&j.acr.puntos||0) + 0.25*(j.barreras&&j.barreras.puntos||0),0,10));
+    C.eval={...j,nota_global,nota_deteccion:det.nota};
+    C.ts=Date.now();dbPut(C);renderList();
+    showReport(C.eval,false);
+  }catch(e){banner(e.message);}
+  finally{prog.style.display='none';$('#evalBtn').disabled=false;}
+}
+$('#evalBtn').onclick=runEval;
+
+function showReport(j,fromHistory){
+  ['newPanel','casePanel','detPanel','acrPanel'].forEach(id=>$('#'+id).classList.add('hidden'));
+  $('#fbPanel').classList.remove('hidden');
+  $('#fasePill').style.display='inline-block';$('#fasePill').textContent='Informe';
+  $('#fbNota').textContent=j.nota_global;
+  $('#fbResumen').textContent=j.resumen||'';
+  const cards=$('#fbCards');cards.innerHTML='';
+  const mk=(dim,pts,txt)=>{const d=el('div','fb');d.innerHTML='<h4>'+esc(dim)+'<span class="pt">'+esc(pts)+'</span></h4>'+esc(txt);cards.appendChild(d);};
+  if(det)mk('Detección de errores (determinista · 50 %)',det.nota+'/10','Sensibilidad '+det.sens+' % · precisión '+det.prec+' % · '+det.aciertos.length+' detectados, '+det.omitidos.length+' omitidos, '+(det.falsos.length+det.senuelosCaidos.length)+' falsas alarmas.');
+  else mk('Detección de errores (determinista · 50 %)',(j.nota_deteccion!=null?j.nota_deteccion:'—')+'/10','Recuperado del historial.');
+  if(j.acr)mk('Análisis causa-raíz (25 %)',(j.acr.puntos)+'/10',j.acr.texto);
+  if(j.barreras)mk('Barreras de mejora (25 %)',(j.barreras.puntos)+'/10',j.barreras.texto);
+  $('#fbPlan').innerHTML='<h4>Plan de mejora</h4>'+esc(j.plan_mejora||'');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ═══════════════════════════════ Export ═══════════════════════════════ */
+function informeLineas(){
+  const c=C.caso,j=C.eval;const L=[];
+  L.push(['h1','SeguridadPaciente·AI — Informe del caso']);
+  L.push(['p',c.escenario+' · '+c.unidad+' · Titulación: '+C.titulacion]);
+  L.push(['p','Nota global: '+j.nota_global+'/10 — '+(j.resumen||'')]);
+  L.push(['h2','Evento adverso']);L.push(['p',c.evento_adverso]);
+  L.push(['h2','Detección de errores — '+(det?det.nota:j.nota_deteccion)+'/10']);
+  if(det){
+    L.push(['p','Sensibilidad '+det.sens+' % · precisión '+det.prec+' %.']);
+    det.aciertos.forEach(x=>{L.push(['h3','[DETECTADO] '+x.error.titulo+' (gravedad '+x.error.gravedad+')']);L.push(['p',x.error.explicacion]);});
+    det.omitidos.forEach(e=>{L.push(['h3','[NO VISTO] '+e.titulo+' (gravedad '+e.gravedad+')']);L.push(['p',e.descripcion+' — '+e.explicacion]);});
+    det.senuelosCaidos.forEach(x=>{L.push(['h3','[SEÑUELO] '+x.senuelo.titulo]);L.push(['p',x.senuelo.aclaracion]);});
+    det.falsos.forEach(t=>{L.push(['p','[FALSA ALARMA] '+t]);});
+  }
+  if(j.acr){L.push(['h2','Análisis causa-raíz — '+j.acr.puntos+'/10']);L.push(['p',j.acr.texto]);}
+  if(j.barreras){L.push(['h2','Barreras — '+j.barreras.puntos+'/10']);L.push(['p',j.barreras.texto]);}
+  L.push(['h2','Plan de mejora']);L.push(['p',j.plan_mejora||'']);
+  return L;
+}
+$('#dlWord').onclick=async()=>{
+  if(!C||!C.eval)return;
+  const {Document,Packer,Paragraph,HeadingLevel,TextRun}=docx;
+  const kids=informeLineas().map(([t,x])=>{
+    if(t==='h1')return new Paragraph({text:x,heading:HeadingLevel.TITLE});
+    if(t==='h2')return new Paragraph({text:x,heading:HeadingLevel.HEADING_1,spacing:{before:240}});
+    if(t==='h3')return new Paragraph({text:x,heading:HeadingLevel.HEADING_2,spacing:{before:160}});
+    return new Paragraph({children:[new TextRun({text:x,size:22})],spacing:{after:60}});
+  });
+  const doc=new Document({sections:[{children:kids}]});
+  const blob=await Packer.toBlob(doc);
+  dl(blob,'SeguridadPacienteAI_'+(C.caso.escenario||'caso').replace(/\s+/g,'_').slice(0,40)+'.docx');
+};
+$('#dlPdf').onclick=()=>{
+  if(!C||!C.eval)return;
+  const {jsPDF}=window.jspdf;
+  const pdf=new jsPDF({unit:'mm',format:'a4'});
+  const W=pdf.internal.pageSize.getWidth()-28;let y=18;
+  informeLineas().forEach(([t,x])=>{
+    const size=t==='h1'?16:t==='h2'?13:t==='h3'?11.5:10;
+    pdf.setFont('helvetica',t==='p'?'normal':'bold');pdf.setFontSize(size);
+    const lines=pdf.splitTextToSize(x,W);
+    lines.forEach(ln=>{if(y>282){pdf.addPage();y=18;}pdf.text(ln,14,y);y+=size*0.5;});
+    y+=t==='p'?1.5:3;
+  });
+  pdf.save('SeguridadPacienteAI_informe.pdf');
+};
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+
+/* ═══════════════════════════════ Eventos UI ═══════════════════════════════ */
+$('#createBtn').onclick=createCase;
+$('#againBtn').onclick=()=>{location.reload();};
+
+</script>
+</body>
+</html>
